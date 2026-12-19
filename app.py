@@ -375,7 +375,6 @@ class MainWindow(QMainWindow):
 
         help_menu = menu.addMenu("도움말")
         help_menu.addAction(self._make_action("업데이트 확인", self._manual_update_check))
-        help_menu.addAction(self._make_action("업데이트 URL 설정", self._set_update_url))
         help_menu.addAction(self._make_action("버전 정보", self._show_about))
 
         view_menu = menu.addMenu("보기")
@@ -579,6 +578,23 @@ class MainWindow(QMainWindow):
         rg.addWidget(chk_mic)
         rg.addWidget(chk_sys)
         layout.addWidget(rec_group)
+
+        # Update info section
+        upd_group = QGroupBox("업데이트")
+        upd_group.setStyleSheet(sys_group.styleSheet())
+        ug = QFormLayout(upd_group)
+        ug.setSpacing(8)
+        from core.updater import APP_VERSION, _load_config
+        cfg = _load_config()
+        last_update = cfg.get("last_update", "없음")
+        for k, v in [("앱 버전", f"v{APP_VERSION}"),
+                      ("마지막 업데이트", last_update)]:
+            lbl_k = QLabel(k)
+            lbl_k.setStyleSheet("font-weight: 600; color: #aaa; font-size: 13px;")
+            lbl_v = QLabel(str(v))
+            lbl_v.setStyleSheet("color: #e8e6e3; font-size: 13px;")
+            ug.addRow(lbl_k, lbl_v)
+        layout.addWidget(upd_group)
 
         layout.addStretch()
 
