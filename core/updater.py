@@ -235,6 +235,8 @@ def _overwrite_installed(rel_path: str, content: bytes):
     """실행 중인 앱의 src/ 디렉토리에 파일 덮어쓰기."""
     if getattr(sys, 'frozen', False):
         base = Path(sys.executable).parent / "src"
+        if not base.exists():
+            base = Path(sys.executable).parent / "_internal" / "src"
     else:
         base = Path(__file__).parent.parent
     dest = base / rel_path

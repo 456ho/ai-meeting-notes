@@ -9,8 +9,11 @@ def main():
         base = os.path.dirname(os.path.abspath(__file__))
 
     src = os.path.join(base, 'src')
+    internal_src = os.path.join(base, '_internal', 'src')
     if os.path.isdir(src):
         sys.path.insert(0, src)
+    elif os.path.isdir(internal_src):
+        sys.path.insert(0, internal_src)
 
     import app
     app.main()
