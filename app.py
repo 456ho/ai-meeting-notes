@@ -832,9 +832,12 @@ class MainWindow(QMainWindow):
 
     def _on_delta_check_result(self, has_update, changed_files, remote_commit):
         if not has_update:
+            msg = "현재 최신 버전입니다."
+            if remote_commit and not remote_commit.isalnum():
+                msg = f"업데이트 확인 실패: {remote_commit}"
             if self._tray:
                 QTimer.singleShot(0, lambda: self._tray.showMessage(
-                    "AI Meeting Notes", "현재 최신 버전입니다.", QSystemTrayIcon.MessageIcon.Information, 3000))
+                    "AI Meeting Notes", msg, QSystemTrayIcon.MessageIcon.Information, 5000))
             return
         self._pending_delta = (changed_files, remote_commit)
         QTimer.singleShot(0, self._do_delta_update)
