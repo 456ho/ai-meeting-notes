@@ -333,10 +333,13 @@ class MainWindow(QMainWindow):
                 QMessageBox.information(self, "설정 완료", "업데이트 URL이 초기화되었습니다.")
 
     def _show_about(self):
-        from core.updater import APP_VERSION
+        from core.updater import APP_VERSION, _load_config
+        cfg = _load_config()
+        last_update = cfg.get("last_update", "없음")
         QMessageBox.about(self, "AI Meeting Notes",
                           f"AI Meeting Notes v{APP_VERSION}\n\n"
-                          f"실시간 회의 녹음 & AI 요약 도구")
+                          f"실시간 회의 녹음 & AI 요약 도구\n\n"
+                          f"마지막 업데이트: {last_update}")
 
     def _make_action(self, text, slot, shortcut=None):
         a = QAction(text, self)

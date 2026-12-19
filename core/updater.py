@@ -215,6 +215,12 @@ def apply_delta_update(changed_files, remote_commit, on_progress=None):
             local["commit"] = remote_commit
             _save_local_hashes(local)
 
+            # 마지막 업데이트 시간 저장
+            from datetime import datetime
+            cfg = _load_config()
+            cfg["last_update"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            _save_config(cfg)
+
             if on_progress:
                 on_progress("done", f"{total}개 파일 업데이트 완료", 100)
 
