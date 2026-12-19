@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Q4 제품 로드맵 회의록</title>
+<meta name="claude:search" content="회의록 요약 페이지. AI가 녹음된 회의를 자동 전사하고 요약한 결과를 보여준다. 녹취록과 액션 아이템이 포함된 회의 노트 뷰어.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* palette: deep navy surface, violet accent, clean readability */
+:root {
+  --bg: #0c0c18;
+  --surface: #161625;
+  --surface-raised: #1e1e32;
+  --border: #2a2a42;
+  --text: #e0e4ef;
+  --text-muted: #8b90a8;
+  --accent: #8b5cf6;
+  --accent-soft: rgba(139,92,246,.12);
+  --green: #34d399;
+  --green-soft: rgba(52,211,153,.12);
+  --amber: #fbbf24;
+  --amber-soft: rgba(251,191,36,.12);
+  --red: #f87171;
+  --radius: 10px;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #f5f5fa;
+    --surface: #ffffff;
+    --surface-raised: #f0f0f8;
+    --border: #e2e2ee;
+    --text: #1a1a2e;
+    --text-muted: #6b6b80;
+    --accent: #7c3aed;
+    --accent-soft: rgba(124,58,237,.08);
+    --green-soft: rgba(16,185,129,.08);
+    --green: #10b981;
+    --amber-soft: rgba(217,119,6,.08);
+    --amber: #d97706;
+    --red: #ef4444;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg: #f5f5fa;
+  --surface: #ffffff;
+  --surface-raised: #f0f0f8;
+  --border: #e2e2ee;
+  --text: #1a1a2e;
+  --text-muted: #6b6b80;
+  --accent: #7c3aed;
+  --accent-soft: rgba(124,58,237,.08);
+  --green-soft: rgba(16,185,129,.08);
+  --green: #10b981;
+  --amber-soft: rgba(217,119,6,.08);
+  --amber: #d97706;
+  --red: #ef4444;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --bg: #0c0c18;
+  --surface: #161625;
+  --surface-raised: #1e1e32;
+  --border: #2a2a42;
+  --text: #e0e4ef;
+  --text-muted: #8b90a8;
+  --accent: #8b5cf6;
+  --accent-soft: rgba(139,92,246,.12);
+  --green: #34d399;
+  --green-soft: rgba(52,211,153,.12);
+  --amber: #fbbf24;
+  --amber-soft: rgba(251,191,36,.12);
+  --red: #f87171;
+  color-scheme: dark;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{height:100%}
+body{
+  font-family:'Noto Sans KR',system-ui,sans-serif;
+  background:var(--bg);color:var(--text);
+  line-height:1.75;padding:0;min-height:100%;
+}
+.page{max-width:780px;margin:0 auto;padding:2.5rem 1.25rem 3rem}
+
+/* header */
+.header{margin-bottom:2rem}
+.badge-row{display:flex;align-items:center;gap:.5rem;margin-bottom:.75rem;flex-wrap:wrap}
+.badge{
+  display:inline-flex;align-items:center;gap:.3rem;
+  font-size:.7rem;font-weight:600;letter-spacing:.03em;text-transform:uppercase;
+  padding:.2rem .65rem;border-radius:9999px;
+}
+.badge--ai{background:var(--accent-soft);color:var(--accent)}
+.badge--live{background:var(--green-soft);color:var(--green)}
+.header h1{font-size:1.6rem;font-weight:700;line-height:1.3;text-wrap:balance;margin-bottom:.5rem}
+.meta{display:flex;flex-wrap:wrap;gap:1.25rem;color:var(--text-muted);font-size:.82rem}
+.meta-item{display:flex;align-items:center;gap:.35rem}
+
+/* cards */
+.card{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:1.4rem;margin-bottom:1rem;
+}
+.card h2{
+  font-size:.95rem;font-weight:700;color:var(--accent);margin-bottom:.85rem;
+  display:flex;align-items:center;gap:.45rem;
+}
+.card h2 .icon{font-size:1.05rem}
+.card p,.card li{color:var(--text);font-size:.88rem;line-height:1.75}
+.card ul{padding-left:1.15rem;margin:0}
+.card li{margin-bottom:.4rem}
+.card li::marker{color:var(--accent)}
+
+/* decisions */
+.decision{
+  background:var(--green-soft);border-left:3px solid var(--green);
+  border-radius:0 var(--radius) var(--radius) 0;padding:.75rem 1rem;margin-bottom:.5rem;
+}
+.decision p{font-size:.85rem;color:var(--text)}
+
+/* action items table */
+.actions-table{width:100%;border-collapse:collapse;margin-top:.5rem;font-size:.84rem}
+.actions-table th{
+  text-align:left;padding:.55rem .7rem;font-size:.72rem;font-weight:600;
+  letter-spacing:.04em;text-transform:uppercase;color:var(--text-muted);
+  border-bottom:1px solid var(--border);
+}
+.actions-table td{padding:.6rem .7rem;border-bottom:1px solid var(--border);vertical-align:top}
+.owner{
+  display:inline-block;background:var(--accent-soft);color:var(--accent);
+  font-size:.75rem;font-weight:600;padding:.1rem .5rem;border-radius:9999px;
+}
+.due{font-variant-numeric:tabular-nums;color:var(--text-muted);font-size:.8rem;white-space:nowrap}
+.priority-high{color:var(--red);font-weight:600;font-size:.75rem}
+.priority-mid{color:var(--amber);font-weight:600;font-size:.75rem}
+
+/* transcript */
+.transcript-box{
+  max-height:380px;overflow-y:auto;background:var(--surface-raised);
+  border-radius:8px;padding:1rem;font-size:.82rem;line-height:1.9;
+}
+.transcript-box::-webkit-scrollbar{width:5px}
+.transcript-box::-webkit-scrollbar-track{background:transparent}
+.transcript-box::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+.t-line{display:flex;gap:.6rem;margin-bottom:.15rem}
+.t-ts{
+  font-family:'JetBrains Mono',monospace;font-size:.75rem;color:var(--accent);
+  font-weight:500;min-width:3.2rem;padding-top:.15rem;flex-shrink:0;
+  font-variant-numeric:tabular-nums;
+}
+.t-text{color:var(--text-muted)}
+
+/* next steps */
+.next-step{
+  display:flex;align-items:flex-start;gap:.6rem;padding:.55rem 0;
+  border-bottom:1px solid var(--border);font-size:.85rem;
+}
+.next-step:last-child{border-bottom:none}
+.step-num{
+  flex-shrink:0;width:1.4rem;height:1.4rem;border-radius:50%;
+  background:var(--accent-soft);color:var(--accent);font-size:.7rem;font-weight:700;
+  display:flex;align-items:center;justify-content:center;margin-top:.15rem;
+}
+
+.footer{
+  text-align:center;color:var(--text-muted);font-size:.72rem;margin-top:2rem;
+  padding-top:1rem;border-top:1px solid var(--border);
+}
+
+@media(max-width:500px){
+  .page{padding:1.5rem 1rem 2rem}
+  .header h1{font-size:1.3rem}
+  .actions-table{font-size:.78rem}
+  .actions-table th,.actions-table td{padding:.45rem .4rem}
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="header">
+    <div class="badge-row">
+      <span class="badge badge--ai">AI 요약</span>
+      <span class="badge badge--live">42분</span>
+    </div>
+    <h1>Q4 제품 로드맵 회의</h1>
+    <div class="meta">
+      <span class="meta-item">2026년 12월 13일 14:00</span>
+      <span class="meta-item">참석 5명</span>
+    </div>
+  </div>
+
+  <!-- 회의 개요 -->
+  <div class="card">
+    <h2><span class="icon">&#9679;</span> 회의 개요</h2>
+    <p>Q4 제품 로드맵을 확정하고, 출시 일정과 리소스 배분을 논의했습니다. 모바일 앱 v2.0 출시를 12월 말에서 1월 중순으로 조정하고, AI 기능 통합 범위를 최종 결정했습니다.</p>
+  </div>
+
+  <!-- 주요 논의 사항 -->
+  <div class="card">
+    <h2><span class="icon">&#9670;</span> 주요 논의 사항</h2>
+    <ul>
+      <li>모바일 앱 v2.0의 성능 최적화가 예상보다 2주 추가 소요 — QA팀 테스트 커버리지 95% 목표 유지</li>
+      <li>AI 자동 요약 기능을 MVP에 포함할지 논의 — 베타 사용자 피드백 기반으로 핵심 기능 3개로 축소</li>
+      <li>백엔드 인프라 마이그레이션이 프론트엔드 작업과 충돌할 가능성 — 스테이징 환경 분리 필요</li>
+      <li>디자인 시스템 v3 적용 범위: 신규 화면만 적용, 기존 화면은 Q1에 순차 전환</li>
+      <li>경쟁사 B의 유사 기능 출시에 대한 차별화 전략: UX 품질과 한국어 특화에 집중</li>
+    </ul>
+  </div>
+
+  <!-- 결정 사항 -->
+  <div class="card">
+    <h2><span class="icon">&#10003;</span> 결정 사항</h2>
+    <div class="decision"><p>모바일 v2.0 출시일을 1월 15일로 확정, 성능 기준 미달 시 1주 추가 버퍼</p></div>
+    <div class="decision"><p>AI 요약 기능은 MVP에 포함 — 회의록, 이메일, 채팅 요약 3가지</p></div>
+    <div class="decision"><p>스테이징 환경을 frontend/backend 분리 운영, DevOps팀이 이번 주 내 구성</p></div>
+  </div>
+
+  <!-- 액션 아이템 -->
+  <div class="card">
+    <h2><span class="icon">&#9998;</span> 액션 아이템</h2>
+    <table class="actions-table">
+      <thead><tr><th>항목</th><th>담당</th><th>기한</th><th></th></tr></thead>
+      <tbody>
+        <tr>
+          <td>모바일 v2.0 성능 프로파일링 완료</td>
+          <td><span class="owner">김민수</span></td>
+          <td class="due">12/20</td>
+          <td><span class="priority-high">긴급</span></td>
+        </tr>
+        <tr>
+          <td>AI 요약 API 엔드포인트 설계 문서 작성</td>
+          <td><span class="owner">이지현</span></td>
+          <td class="due">12/18</td>
+          <td><span class="priority-high">긴급</span></td>
+        </tr>
+        <tr>
+          <td>스테이징 환경 분리 구성</td>
+          <td><span class="owner">박서준</span></td>
+          <td class="due">12/16</td>
+          <td><span class="priority-mid">보통</span></td>
+        </tr>
+        <tr>
+          <td>디자인 시스템 v3 컴포넌트 목록 정리</td>
+          <td><span class="owner">최유진</span></td>
+          <td class="due">12/22</td>
+          <td><span class="priority-mid">보통</span></td>
+        </tr>
+        <tr>
+          <td>경쟁사 분석 리포트 업데이트</td>
+          <td><span class="owner">한도윤</span></td>
+          <td class="due">12/19</td>
+          <td><span class="priority-mid">보통</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 다음 단계 -->
+  <div class="card">
+    <h2><span class="icon">&#10148;</span> 다음 단계</h2>
+    <div class="next-step"><span class="step-num">1</span><span>12/18 수요일 — AI 기능 기술 설계 리뷰 (이지현, 김민수)</span></div>
+    <div class="next-step"><span class="step-num">2</span><span>12/22 금요일 — 모바일 v2.0 중간 데모 (전체 참석)</span></div>
+    <div class="next-step"><span class="step-num">3</span><span>1/06 월요일 — Q1 로드맵 초안 리뷰</span></div>
+  </div>
+
+  <!-- 녹취록 -->
+  <div class="card">
+    <h2><span class="icon">&#9776;</span> 전체 녹취록</h2>
+    <div class="transcript-box">
+      <div class="t-line"><span class="t-ts">00:00</span><span class="t-text">네, 그러면 회의 시작하겠습니다. 오늘은 Q4 제품 로드맵 최종 확정하는 자리입니다.</span></div>
+      <div class="t-line"><span class="t-ts">00:15</span><span class="t-text">먼저 모바일 앱 v2.0 진행 상황부터 공유해주세요.</span></div>
+      <div class="t-line"><span class="t-ts">00:28</span><span class="t-text">네, 현재 코어 기능은 90% 완료됐고요. 성능 최적화 쪽에서 이슈가 있습니다.</span></div>
+      <div class="t-line"><span class="t-ts">00:45</span><span class="t-text">리스트 뷰 렌더링이 1000개 이상 아이템에서 프레임 드랍이 발생하고 있어서, 가상화 적용이 필요합니다.</span></div>
+      <div class="t-line"><span class="t-ts">01:12</span><span class="t-text">그 작업이 얼마나 걸릴 것 같나요?</span></div>
+      <div class="t-line"><span class="t-ts">01:18</span><span class="t-text">약 2주 정도 추가로 필요할 것 같습니다. 테스트까지 포함하면요.</span></div>
+      <div class="t-line"><span class="t-ts">01:35</span><span class="t-text">그러면 원래 12월 말 출시 일정이 좀 빡빡해지는데, 1월 중순으로 미루는 게 어떨까요?</span></div>
+      <div class="t-line"><span class="t-ts">02:01</span><span class="t-text">동의합니다. 품질을 타협하는 것보다 일정을 조정하는 게 낫겠습니다.</span></div>
+      <div class="t-line"><span class="t-ts">02:22</span><span class="t-text">AI 기능 쪽은 어떤 상황인가요?</span></div>
+      <div class="t-line"><span class="t-ts">02:30</span><span class="t-text">베타 테스터 피드백을 분석해봤는데요, 가장 많이 요청한 기능이 회의록 요약, 이메일 요약, 채팅 요약 순이었습니다.</span></div>
+      <div class="t-line"><span class="t-ts">02:58</span><span class="t-text">원래 5개 기능을 계획했지만 MVP에서는 이 3개에 집중하는 게 맞을 것 같습니다.</span></div>
+      <div class="t-line"><span class="t-ts">03:20</span><span class="t-text">좋습니다. 나머지 2개는 Q1에 추가하는 걸로 하죠.</span></div>
+      <div class="t-line"><span class="t-ts">03:45</span><span class="t-text">한 가지 우려되는 점은, 경쟁사 B가 비슷한 AI 기능을 이번 달에 출시한다고 발표했습니다.</span></div>
+      <div class="t-line"><span class="t-ts">04:10</span><span class="t-text">차별화 포인트를 명확히 해야 할 것 같은데요, 우리의 강점은 한국어 처리 품질과 UX라고 봅니다.</span></div>
+      <div class="t-line"><span class="t-ts">04:38</span><span class="t-text">맞습니다. 경쟁사 분석 리포트 업데이트해서 다음 주에 공유해드리겠습니다.</span></div>
+      <div class="t-line"><span class="t-ts">05:02</span><span class="t-text">디자인 시스템 v3 적용 범위도 정해야 합니다.</span></div>
+      <div class="t-line"><span class="t-ts">05:15</span><span class="t-text">신규 화면은 v3로 가고, 기존 화면은 Q1에 순차적으로 전환하면 어떨까요?</span></div>
+      <div class="t-line"><span class="t-ts">05:30</span><span class="t-text">합리적입니다. 그렇게 하죠.</span></div>
+      <div class="t-line"><span class="t-ts">05:45</span><span class="t-text">다음 회의는 수요일 AI 기술 설계 리뷰, 금요일 모바일 데모로 잡겠습니다. 오늘 회의 마치겠습니다.</span></div>
+    </div>
+  </div>
+
+  <div class="footer">Meeting Recorder로 자동 생성됨 &middot; AI 기반 회의록</div>
+</div>
+</body>
+</html>

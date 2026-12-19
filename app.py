@@ -261,27 +261,29 @@ class MainWindow(QMainWindow):
         QTimer.singleShot(3000, self._check_update)
 
     def _check_update(self):
-        from core.updater import check_for_update
-        check_for_update(callback=self._on_update_checked)
+        from core.updater import check_delta_update
+        check_delta_update(callback=self._on_startup_delta_result)
 
-    def _on_update_checked(self, has_update, version, download_url, description):
+    def _on_startup_delta_result(self, has_update, changed_files, remote_commit):
         if not has_update:
             return
-        self._pending_update = (version, download_url, description)
-        QTimer.singleShot(0, self._show_update_dialog)
+        self._pending_startup_delta = (changed_files, remote_commit)
+        QTimer.singleShot(0, self._show_delta_dialog)
 
-    def _show_update_dialog(self):
-        if not hasattr(self, '_pending_update'):
+    def _show_delta_dialog(self):
+        if not hasattr(self, '_pending_startup_delta'):
             return
-        version, download_url, description = self._pending_update
-        del self._pending_update
-        from core.updater import APP_VERSION
+        changed_files, remote_commit = self._pending_startup_delta
+        del self._pending_startup_delta
+        n = len(changed_files)
+        names = "\n".join(f"  • {f['path']}" for f in changed_files[:10])
+        if n > 10:
+            names += f"\n  ... 외 {n-10}개"
         msg = QMessageBox(self)
         msg.setWindowTitle("업데이트 알림")
         msg.setIcon(QMessageBox.Icon.Information)
-        msg.setText(f"새 버전이 있습니다!\n\n현재: v{APP_VERSION}\n최신: v{version}")
-        if description:
-            msg.setDetailedText(description)
+        msg.setText(f"업데이트가 있습니다!\n\n변경된 파일 {n}개:")
+        msg.setInformativeText(names)
         msg.setStyleSheet("""
             QMessageBox { background: #1a1a1a; color: #e0e0e0; }
             QLabel { color: #e0e0e0; }
@@ -291,28 +293,28 @@ class MainWindow(QMainWindow):
         update_btn = msg.addButton("지금 업데이트", QMessageBox.ButtonRole.AcceptRole)
         msg.addButton("나중에", QMessageBox.ButtonRole.RejectRole)
         msg.exec()
-        if msg.clickedButton() == update_btn and download_url:
-            from core.updater import download_and_install
-            self._floating.show()
-            self._floating.set_state("processing", "업데이트 다운로드 중...")
-            download_and_install(download_url, on_progress=self._on_update_progress)
+        if msg.clickedButton() == update_btn:
+            from core.updater import apply_delta_update
+            self.statusBar().showMessage(f"업데이트 중... {n}개 파일")
+            apply_delta_update(changed_files, remote_commit, on_progress=self._on_startup_delta_progress)
 
-    def _on_update_progress(self, state, value):
+    def _on_startup_delta_progress(self, state, detail, pct):
         if state == "downloading":
-            self._floating.set_state("processing", f"다운로드 중... {value}%")
-        elif state == "installing":
-            self._floating.set_state("processing", "설치 시작...")
+            QTimer.singleShot(0, lambda: self.statusBar().showMessage(f"업데이트 {pct}%: {detail}"))
+        elif state == "done":
+            QTimer.singleShot(0, lambda: QMessageBox.information(
+                self, "업데이트 완료", f"{detail}\n앱을 재시작하면 적용됩니다."))
         elif state == "error":
-            self._floating.set_state("done", f"업데이트 실패: {value}")
+            QTimer.singleShot(0, lambda: self.statusBar().showMessage(f"업데이트 실패: {detail}"))
 
     def _manual_update_check(self):
-        from core.updater import check_for_update, get_update_url
+        from core.updater import check_delta_update, get_update_url
         url = get_update_url()
         if not url:
             QMessageBox.information(self, "업데이트", "업데이트 URL이 설정되지 않았습니다.\n도움말 → 업데이트 URL 설정에서 설정해주세요.")
             return
         self.statusBar().showMessage("업데이트 확인 중...")
-        check_for_update(callback=self._on_update_checked)
+        check_delta_update(callback=self._on_startup_delta_result)
 
     def _set_update_url(self):
         from core.updater import get_update_url, set_update_url
@@ -814,7 +816,7 @@ class MainWindow(QMainWindow):
         self.close()
 
     def _tray_update_check(self):
-        from core.updater import check_for_update, get_update_url
+        from core.updater import check_delta_update, get_update_url
         url = get_update_url()
         if not url:
             if self._tray:
@@ -823,42 +825,43 @@ class MainWindow(QMainWindow):
             return
         if self._tray:
             self._tray.showMessage("AI Meeting Notes", "업데이트 확인 중...", QSystemTrayIcon.MessageIcon.Information, 2000)
-        check_for_update(callback=self._on_tray_update_result)
+        check_delta_update(callback=self._on_delta_check_result)
 
-    def _on_tray_update_result(self, has_update, version, download_url, description):
+    def _on_delta_check_result(self, has_update, changed_files, remote_commit):
         if not has_update:
             if self._tray:
                 QTimer.singleShot(0, lambda: self._tray.showMessage(
                     "AI Meeting Notes", "현재 최신 버전입니다.", QSystemTrayIcon.MessageIcon.Information, 3000))
             return
-        self._pending_tray_update = (version, download_url)
-        QTimer.singleShot(0, self._do_tray_update)
+        self._pending_delta = (changed_files, remote_commit)
+        QTimer.singleShot(0, self._do_delta_update)
 
-    def _do_tray_update(self):
-        if not hasattr(self, '_pending_tray_update'):
+    def _do_delta_update(self):
+        if not hasattr(self, '_pending_delta'):
             return
-        version, download_url = self._pending_tray_update
-        del self._pending_tray_update
+        changed_files, remote_commit = self._pending_delta
+        del self._pending_delta
+        n = len(changed_files)
+        names = ", ".join(f["path"] for f in changed_files[:5])
+        if n > 5:
+            names += f" 외 {n-5}개"
         if self._tray:
-            self._tray.showMessage("AI Meeting Notes", f"v{version} 업데이트 다운로드 시작...",
+            self._tray.showMessage("AI Meeting Notes", f"{n}개 파일 업데이트 시작...\n{names}",
                                    QSystemTrayIcon.MessageIcon.Information, 3000)
-        if download_url:
-            from core.updater import download_and_install
-            download_and_install(download_url, on_progress=self._on_tray_update_progress)
+        from core.updater import apply_delta_update
+        apply_delta_update(changed_files, remote_commit, on_progress=self._on_delta_progress)
 
-    def _on_tray_update_progress(self, state, value):
+    def _on_delta_progress(self, state, detail, pct):
         if not self._tray:
             return
         if state == "downloading":
-            self._tray.setToolTip(f"AI Meeting Notes — 업데이트 다운로드 {value}%")
-            if value in (0, 25, 50, 75, 100):
-                self._tray.showMessage("AI Meeting Notes", f"다운로드 중... {value}%",
-                                       QSystemTrayIcon.MessageIcon.Information, 2000)
-        elif state == "installing":
-            self._tray.showMessage("AI Meeting Notes", "설치 시작... 잠시 후 자동 재시작됩니다.",
+            self._tray.setToolTip(f"AI Meeting Notes — 업데이트 {pct}% ({detail})")
+        elif state == "done":
+            self._tray.showMessage("AI Meeting Notes", f"업데이트 완료! {detail}\n앱을 재시작하면 적용됩니다.",
                                    QSystemTrayIcon.MessageIcon.Information, 5000)
+            self._tray.setToolTip("AI Meeting Notes — 업데이트 완료 (재시작 필요)")
         elif state == "error":
-            self._tray.showMessage("AI Meeting Notes", f"업데이트 실패: {value}",
+            self._tray.showMessage("AI Meeting Notes", f"업데이트 실패: {detail}",
                                    QSystemTrayIcon.MessageIcon.Critical, 5000)
 
     def _tray_restore(self):
