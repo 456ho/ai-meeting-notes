@@ -118,36 +118,80 @@ class RealtimeSTT:
         if self._model is not None:
             return
         from faster_whisper import WhisperModel
-        from faster_whisper.utils import download_model
         import os
         cpus = os.cpu_count() or 4
         self._cpu_threads = cpus
         compute = "int8" if self.device == "cpu" else "float16"
 
         model_name = "large-v3-turbo"
+        hf_repo = "Systran/faster-whisper-large-v3-turbo"
 
-        # 모델 다운로드 여부 확인 → 없으면 먼저 다운로드
+        # 모델 다운로드 여부 확인
+        model_downloaded = False
         try:
-            from huggingface_hub import snapshot_download, scan_cache_dir
+            from huggingface_hub import scan_cache_dir
             cache_info = scan_cache_dir()
             model_downloaded = any(
                 "large-v3-turbo" in str(r.repo_id) for r in cache_info.repos
             )
         except Exception:
-            model_downloaded = False
+            pass
 
         if not model_downloaded:
             if on_progress:
-                on_progress("STT 모델 다운로드 중... (최초 1회, ~1.5GB)")
+                on_progress("STT 모델 다운로드 준비 중... (최초 1회)")
             try:
-                download_model(model_name)
+                from huggingface_hub import snapshot_download, hf_hub_url
+                from huggingface_hub.utils import tqdm as hf_tqdm
+                import urllib.request
+                import json as _json
+
+                # 파일 목록 + 크기 조회
+                api_url = f"https://huggingface.co/api/models/{hf_repo}"
+                req = urllib.request.Request(api_url, headers={"User-Agent": "AIMeetingNotes"})
+                with urllib.request.urlopen(req, timeout=10) as resp:
+                    model_info = _json.loads(resp.read().decode("utf-8"))
+
+                siblings = model_info.get("siblings", [])
+                total_size = sum(s.get("size", 0) for s in siblings if s.get("size"))
+                if total_size == 0:
+                    total_size = 1_500_000_000
+
+                if on_progress:
+                    total_mb = total_size / (1024 * 1024)
+                    on_progress(f"STT 모델 다운로드 중... 0% (0/{total_mb:.0f}MB)")
+
+                downloaded_size = [0]
+                last_pct = [0]
+
+                _orig_urlretrieve = urllib.request.urlretrieve
+                def _patched_urlretrieve(url, filename=None, reporthook=None, data=None):
+                    def _hook(block_num, block_size, file_total):
+                        downloaded_size[0] += block_size
+                        pct = min(int(downloaded_size[0] / total_size * 100), 99)
+                        if pct != last_pct[0] and on_progress:
+                            dl_mb = downloaded_size[0] / (1024 * 1024)
+                            total_mb = total_size / (1024 * 1024)
+                            on_progress(f"STT 모델 다운로드 중... {pct}% ({dl_mb:.0f}/{total_mb:.0f}MB)")
+                            last_pct[0] = pct
+                        if reporthook:
+                            reporthook(block_num, block_size, file_total)
+                    return _orig_urlretrieve(url, filename, _hook, data)
+
+                urllib.request.urlretrieve = _patched_urlretrieve
+                try:
+                    snapshot_download(hf_repo)
+                finally:
+                    urllib.request.urlretrieve = _orig_urlretrieve
+
+                if on_progress:
+                    on_progress("모델 다운로드 완료!")
             except Exception:
-                pass
-            if on_progress:
-                on_progress("모델 다운로드 완료. 로딩 중...")
+                if on_progress:
+                    on_progress("다운로드 실패, 직접 로딩 시도...")
 
         if on_progress:
-            on_progress("실시간 STT 모델 로딩 중...")
+            on_progress("모델을 메모리에 올리는 중... (1~3분 소요)")
         self._model = WhisperModel(
             model_name, device=self.device, compute_type=compute,
             cpu_threads=self._cpu_threads,
