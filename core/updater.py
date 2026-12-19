@@ -232,9 +232,9 @@ def apply_delta_update(changed_files, remote_commit, on_progress=None):
     t.start()
 
 def _overwrite_installed(rel_path: str, content: bytes):
-    """실행 중인 앱의 설치 디렉토리에 파일 덮어쓰기."""
+    """실행 중인 앱의 src/ 디렉토리에 파일 덮어쓰기."""
     if getattr(sys, 'frozen', False):
-        base = Path(sys.executable).parent
+        base = Path(sys.executable).parent / "src"
     else:
         base = Path(__file__).parent.parent
     dest = base / rel_path
@@ -243,6 +243,19 @@ def _overwrite_installed(rel_path: str, content: bytes):
         dest.write_bytes(content)
     except PermissionError:
         pass
+
+def restart_app():
+    """앱 자동 재시작."""
+    if getattr(sys, 'frozen', False):
+        exe = sys.executable
+    else:
+        exe = sys.executable
+        args = [exe] + sys.argv
+        subprocess.Popen(args)
+        sys.exit(0)
+        return
+    subprocess.Popen([exe])
+    sys.exit(0)
 
 def init_overlay():
     """앱 시작 시 overlay 디렉토리를 sys.path 맨 앞에 추가."""

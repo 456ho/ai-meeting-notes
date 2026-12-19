@@ -257,8 +257,11 @@ class MainWindow(QMainWindow):
         self._float_timer.timeout.connect(self._update_floating_elapsed)
         self._float_timer.setInterval(1000)
 
-        # 자동 업데이트 체크 (시작 3초 후)
+        # 자동 업데이트 체크 (시작 3초 후 + 24시간마다)
         QTimer.singleShot(3000, self._check_update)
+        self._auto_update_timer = QTimer()
+        self._auto_update_timer.timeout.connect(self._auto_update_check)
+        self._auto_update_timer.start(24 * 60 * 60 * 1000)  # 24시간
 
     def _check_update(self):
         from core.updater import check_delta_update
@@ -302,8 +305,8 @@ class MainWindow(QMainWindow):
         if state == "downloading":
             QTimer.singleShot(0, lambda: self.statusBar().showMessage(f"업데이트 {pct}%: {detail}"))
         elif state == "done":
-            QTimer.singleShot(0, lambda: QMessageBox.information(
-                self, "업데이트 완료", f"{detail}\n앱을 재시작하면 적용됩니다."))
+            QTimer.singleShot(0, lambda: self.statusBar().showMessage(f"업데이트 완료! 3초 후 재시작..."))
+            QTimer.singleShot(3000, self._auto_restart)
         elif state == "error":
             QTimer.singleShot(0, lambda: self.statusBar().showMessage(f"업데이트 실패: {detail}"))
 
@@ -867,13 +870,35 @@ class MainWindow(QMainWindow):
                 QSystemTrayIcon.MessageIcon.Information, 2000))
         elif state == "done":
             QTimer.singleShot(0, lambda: self._tray.showMessage(
-                "AI Meeting Notes", f"업데이트 완료!\n{detail}\n앱을 재시작하면 적용됩니다.",
-                QSystemTrayIcon.MessageIcon.Information, 8000))
-            self._tray.setToolTip("AI Meeting Notes — 업데이트 완료 (재시작 필요)")
+                "AI Meeting Notes", f"업데이트 완료!\n{detail}\n3초 후 자동 재시작합니다.",
+                QSystemTrayIcon.MessageIcon.Information, 3000))
+            self._tray.setToolTip("AI Meeting Notes — 재시작 중...")
+            QTimer.singleShot(3000, self._auto_restart)
         elif state == "error":
             QTimer.singleShot(0, lambda: self._tray.showMessage(
                 "AI Meeting Notes", f"업데이트 실패: {detail}",
                 QSystemTrayIcon.MessageIcon.Critical, 5000))
+
+    def _auto_update_check(self):
+        from core.updater import check_delta_update, get_update_url
+        if not get_update_url():
+            return
+        check_delta_update(callback=self._on_auto_update_result)
+
+    def _on_auto_update_result(self, has_update, changed_files, remote_commit):
+        if not has_update:
+            return
+        self._pending_delta = (changed_files, remote_commit)
+        n = len(changed_files)
+        if self._tray:
+            QTimer.singleShot(0, lambda: self._tray.showMessage(
+                "AI Meeting Notes", f"새 업데이트 발견! {n}개 파일 자동 업데이트를 진행합니다.",
+                QSystemTrayIcon.MessageIcon.Information, 5000))
+        QTimer.singleShot(3000, self._do_delta_update)
+
+    def _auto_restart(self):
+        from core.updater import restart_app
+        restart_app()
 
     def _tray_restore(self):
         self.showNormal()

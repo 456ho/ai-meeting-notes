@@ -19,15 +19,35 @@ hidden_imports = (
      'cryptography', 'cryptography.fernet']
 )
 
+src_files = [
+    ('app.py', 'src'),
+    ('core/__init__.py', 'src/core'), ('core/database.py', 'src/core'),
+    ('core/resource_monitor.py', 'src/core'), ('core/state_machine.py', 'src/core'),
+    ('core/updater.py', 'src/core'),
+    ('stt/__init__.py', 'src/stt'), ('stt/audio_loader.py', 'src/stt'),
+    ('stt/auto_learn.py', 'src/stt'), ('stt/batch_calibrate.py', 'src/stt'),
+    ('stt/calibrate.py', 'src/stt'), ('stt/continuous_learn.py', 'src/stt'),
+    ('stt/dictionary.py', 'src/stt'), ('stt/precision_stt.py', 'src/stt'),
+    ('stt/realtime_stt.py', 'src/stt'), ('stt/speaker_id.py', 'src/stt'),
+    ('stt/summarizer.py', 'src/stt'),
+    ('ui/__init__.py', 'src/ui'), ('ui/export_panel.py', 'src/ui'),
+    ('ui/meeting_panel.py', 'src/ui'), ('ui/sidebar.py', 'src/ui'),
+    ('ui/theme.py', 'src/ui'),
+    ('audio/__init__.py', 'src/audio'), ('audio/chunk_writer.py', 'src/audio'),
+    ('audio/player.py', 'src/audio'), ('audio/recorder.py', 'src/audio'),
+    ('create_icon.py', 'src'),
+]
+
 datas = (
     collect_data_files('faster_whisper') +
     collect_data_files('ctranslate2') +
     collect_data_files('kiwipiepy') +
-    collect_data_files('sentencepiece')
+    collect_data_files('sentencepiece') +
+    src_files
 )
 
 a = Analysis(
-    ['app.py'],
+    ['launcher.py'],
     pathex=[],
     binaries=[],
     datas=datas,
