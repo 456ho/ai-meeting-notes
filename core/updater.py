@@ -196,7 +196,7 @@ def apply_delta_update(changed_files, remote_commit, on_progress=None):
                 url = f["download_url"]
 
                 if on_progress:
-                    on_progress("downloading", path, int((i / total) * 100))
+                    on_progress("downloading", f"{path} ({i+1}/{total})", int(((i+1) / total) * 100))
 
                 req = Request(url, headers={"User-Agent": "AIMeetingNotes"})
                 with urlopen(req, timeout=30) as resp:

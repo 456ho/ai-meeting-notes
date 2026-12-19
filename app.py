@@ -855,14 +855,19 @@ class MainWindow(QMainWindow):
         if not self._tray:
             return
         if state == "downloading":
-            self._tray.setToolTip(f"AI Meeting Notes — 업데이트 {pct}% ({detail})")
+            self._tray.setToolTip(f"AI Meeting Notes — 업데이트 {pct}%")
+            QTimer.singleShot(0, lambda: self._tray.showMessage(
+                "AI Meeting Notes", f"다운로드 중... {detail} ({pct}%)",
+                QSystemTrayIcon.MessageIcon.Information, 2000))
         elif state == "done":
-            self._tray.showMessage("AI Meeting Notes", f"업데이트 완료! {detail}\n앱을 재시작하면 적용됩니다.",
-                                   QSystemTrayIcon.MessageIcon.Information, 5000)
+            QTimer.singleShot(0, lambda: self._tray.showMessage(
+                "AI Meeting Notes", f"업데이트 완료!\n{detail}\n앱을 재시작하면 적용됩니다.",
+                QSystemTrayIcon.MessageIcon.Information, 8000))
             self._tray.setToolTip("AI Meeting Notes — 업데이트 완료 (재시작 필요)")
         elif state == "error":
-            self._tray.showMessage("AI Meeting Notes", f"업데이트 실패: {detail}",
-                                   QSystemTrayIcon.MessageIcon.Critical, 5000)
+            QTimer.singleShot(0, lambda: self._tray.showMessage(
+                "AI Meeting Notes", f"업데이트 실패: {detail}",
+                QSystemTrayIcon.MessageIcon.Critical, 5000))
 
     def _tray_restore(self):
         self.showNormal()
