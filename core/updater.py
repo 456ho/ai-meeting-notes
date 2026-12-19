@@ -29,9 +29,11 @@ def _save_config(cfg):
     CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
     CONFIG_PATH.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
 
+DEFAULT_UPDATE_URL = "https://github.com/456ho/ai-meeting-notes"
+
 def get_update_url():
     cfg = _load_config()
-    return cfg.get("update_url", "")
+    return cfg.get("update_url", DEFAULT_UPDATE_URL)
 
 def set_update_url(url: str):
     cfg = _load_config()
