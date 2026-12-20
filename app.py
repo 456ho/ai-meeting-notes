@@ -288,8 +288,11 @@ class MainWindow(QMainWindow):
                     QTimer.singleShot(0, lambda: self._tray.showMessage(
                         "AI Meeting Notes", "STT 모델 준비 완료! 녹음을 시작할 수 있습니다.",
                         QSystemTrayIcon.MessageIcon.Information, 5000))
-            except Exception:
-                pass
+            except Exception as e:
+                import traceback
+                err_msg = f"모델 프리로드 실패: {e}"
+                traceback.print_exc()
+                QTimer.singleShot(0, lambda: self.statusBar().showMessage(err_msg, 10000))
         self._preloaded_stt = None
         threading.Thread(target=_bg_preload, daemon=True).start()
 
