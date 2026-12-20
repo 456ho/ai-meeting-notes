@@ -265,10 +265,23 @@ class MainWindow(QMainWindow):
 
         # STT 모델 백그라운드 프리로드
         import threading
+        def _dbg_log(msg):
+            try:
+                from pathlib import Path
+                p = Path.home() / ".meeting-recorder" / "preload_debug.log"
+                p.parent.mkdir(parents=True, exist_ok=True)
+                with open(p, 'a', encoding='utf-8') as f:
+                    from datetime import datetime
+                    f.write(f"[{datetime.now()}] {msg}\n")
+            except Exception:
+                pass
         def _bg_preload():
             try:
+                _dbg_log("preload thread started")
                 from stt.realtime_stt import RealtimeSTT
+                _dbg_log("RealtimeSTT imported")
                 stt = RealtimeSTT()
+                _dbg_log("RealtimeSTT created")
                 _last_tray_pct = [-1]
                 def _show_progress(m):
                     QTimer.singleShot(0, lambda: self.statusBar().showMessage(m, 5000))
@@ -281,8 +294,11 @@ class MainWindow(QMainWindow):
                             _last_tray_pct[0] = pct
                             QTimer.singleShot(0, lambda: self._tray.showMessage(
                                 "AI Meeting Notes", m, QSystemTrayIcon.MessageIcon.Information, 3000))
+                _dbg_log("calling preload...")
                 stt.preload(on_progress=_show_progress)
+                _dbg_log(f"preload done, model={stt._model is not None}")
                 self._preloaded_stt = stt
+                _dbg_log(f"_preloaded_stt set, id={id(self)}")
                 QTimer.singleShot(0, lambda: self.statusBar().showMessage("STT 모델 준비 완료", 3000))
                 if self._tray:
                     QTimer.singleShot(0, lambda: self._tray.showMessage(

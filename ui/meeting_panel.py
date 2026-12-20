@@ -969,6 +969,7 @@ class MeetingPanel(QWidget):
             # 앱 시작 시 백그라운드 프리로드된 모델 재사용
             main_win = self.window()
             preloaded = getattr(main_win, '_preloaded_stt', None)
+            _dbg(f"[REC] main_win type={type(main_win).__name__}, id={id(main_win)}, preloaded={preloaded is not None}, model={preloaded._model is not None if preloaded else 'N/A'}")
             if preloaded and preloaded._model is not None:
                 self._realtime_stt = preloaded
                 self._realtime_stt.language = self._current_lang
