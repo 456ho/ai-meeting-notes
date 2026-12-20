@@ -291,8 +291,19 @@ class MainWindow(QMainWindow):
             except Exception as e:
                 import traceback
                 err_msg = f"모델 프리로드 실패: {e}"
-                traceback.print_exc()
-                QTimer.singleShot(0, lambda: self.statusBar().showMessage(err_msg, 10000))
+                # 로그 파일에 저장
+                try:
+                    from pathlib import Path
+                    log_path = Path.home() / ".meeting-recorder" / "preload_error.log"
+                    log_path.parent.mkdir(parents=True, exist_ok=True)
+                    log_path.write_text(traceback.format_exc(), encoding='utf-8')
+                except Exception:
+                    pass
+                QTimer.singleShot(0, lambda: self.statusBar().showMessage(err_msg, 30000))
+                if self._tray:
+                    QTimer.singleShot(0, lambda: self._tray.showMessage(
+                        "AI Meeting Notes", err_msg,
+                        QSystemTrayIcon.MessageIcon.Critical, 10000))
         self._preloaded_stt = None
         threading.Thread(target=_bg_preload, daemon=True).start()
 
