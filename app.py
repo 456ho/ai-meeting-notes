@@ -263,6 +263,20 @@ class MainWindow(QMainWindow):
         self._auto_update_timer.timeout.connect(self._auto_update_check)
         self._auto_update_timer.start(24 * 60 * 60 * 1000)  # 24시간
 
+        # STT 모델 백그라운드 프리로드
+        import threading
+        def _bg_preload():
+            try:
+                from stt.realtime_stt import RealtimeSTT
+                stt = RealtimeSTT()
+                stt.preload(on_progress=lambda m: QTimer.singleShot(0, lambda: self.statusBar().showMessage(m, 5000)))
+                self._preloaded_stt = stt
+                QTimer.singleShot(0, lambda: self.statusBar().showMessage("STT 모델 준비 완료", 3000))
+            except Exception:
+                pass
+        self._preloaded_stt = None
+        threading.Thread(target=_bg_preload, daemon=True).start()
+
     def _check_update(self):
         from core.updater import check_delta_update
         check_delta_update(callback=self._on_startup_delta_result)

@@ -965,7 +965,18 @@ class MeetingPanel(QWidget):
         try:
             from stt.realtime_stt import RealtimeSTT
             from stt.dictionary import TermDictionary
-            self._realtime_stt = RealtimeSTT(language=self._current_lang)
+
+            # 앱 시작 시 백그라운드 프리로드된 모델 재사용
+            main_win = self.window()
+            preloaded = getattr(main_win, '_preloaded_stt', None)
+            if preloaded and preloaded._model is not None:
+                self._realtime_stt = preloaded
+                self._realtime_stt.language = self._current_lang
+                main_win._preloaded_stt = None
+                _dbg("[REC] reusing preloaded STT model")
+            else:
+                self._realtime_stt = RealtimeSTT(language=self._current_lang)
+
             try:
                 self._stt_dictionary = TermDictionary()
                 terms = self._stt_dictionary.get_all_terms()
@@ -976,11 +987,13 @@ class MeetingPanel(QWidget):
             except Exception:
                 self._stt_dictionary = None
             self._speaker_id = None
-            _dbg("[REC] preload START")
-            self._signals.progress.emit("STT 모델 로딩 중... 잠시만 기다려주세요")
-            self._realtime_stt.preload(
-                on_progress=lambda m: self._signals.progress.emit(m)
-            )
+
+            if self._realtime_stt._model is None:
+                _dbg("[REC] preload START")
+                self._signals.progress.emit("STT 모델 로딩 중... 잠시만 기다려주세요")
+                self._realtime_stt.preload(
+                    on_progress=lambda m: self._signals.progress.emit(m)
+                )
             _dbg("[REC] preload DONE, starting stt_loop")
             self._signals.progress.emit("녹음 중 — 지금부터 받아쓰기를 시작합니다")
             self._stt_thread_alive = True
