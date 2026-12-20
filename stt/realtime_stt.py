@@ -191,14 +191,36 @@ class RealtimeSTT:
                     on_progress("다운로드 실패, 직접 로딩 시도...")
 
         if on_progress:
-            on_progress("모델을 메모리에 올리는 중... (1~3분 소요)")
-        self._model = WhisperModel(
-            model_name, device=self.device, compute_type=compute,
-            cpu_threads=self._cpu_threads,
-        )
+            on_progress("모델 로딩 0%")
+
+        import threading, time
+        _load_done = threading.Event()
+        _load_result = [None]
+
+        def _do_load():
+            _load_result[0] = WhisperModel(
+                model_name, device=self.device, compute_type=compute,
+                cpu_threads=self._cpu_threads,
+            )
+            _load_done.set()
+
+        t = threading.Thread(target=_do_load, daemon=True)
+        t.start()
+
+        # 로딩 시간 추정 (CPU: ~120초, 이전 로딩이 있으면 더 짧음)
+        est_seconds = 120
+        elapsed = 0
+        while not _load_done.is_set():
+            time.sleep(1)
+            elapsed += 1
+            pct = min(int(elapsed / est_seconds * 100), 99)
+            if on_progress:
+                on_progress(f"모델 로딩 {pct}%")
+
+        self._model = _load_result[0]
         self._fast_model = self._model
         if on_progress:
-            on_progress("실시간 STT 준비 완료")
+            on_progress("모델 로딩 100%")
 
     def _build_prompt(self):
         """사전 용어 + 최근 컨텍스트로 initial_prompt 구성."""

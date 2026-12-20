@@ -269,9 +269,25 @@ class MainWindow(QMainWindow):
             try:
                 from stt.realtime_stt import RealtimeSTT
                 stt = RealtimeSTT()
-                stt.preload(on_progress=lambda m: QTimer.singleShot(0, lambda: self.statusBar().showMessage(m, 5000)))
+                _last_tray_pct = [-1]
+                def _show_progress(m):
+                    QTimer.singleShot(0, lambda: self.statusBar().showMessage(m, 5000))
+                    if self._tray and "모델 로딩" in m:
+                        try:
+                            pct = int(m.split("로딩")[1].strip().replace("%",""))
+                        except (ValueError, IndexError):
+                            pct = -1
+                        if pct == 0 or pct == 100 or (pct >= 0 and pct - _last_tray_pct[0] >= 10):
+                            _last_tray_pct[0] = pct
+                            QTimer.singleShot(0, lambda: self._tray.showMessage(
+                                "AI Meeting Notes", m, QSystemTrayIcon.MessageIcon.Information, 3000))
+                stt.preload(on_progress=_show_progress)
                 self._preloaded_stt = stt
                 QTimer.singleShot(0, lambda: self.statusBar().showMessage("STT 모델 준비 완료", 3000))
+                if self._tray:
+                    QTimer.singleShot(0, lambda: self._tray.showMessage(
+                        "AI Meeting Notes", "STT 모델 준비 완료! 녹음을 시작할 수 있습니다.",
+                        QSystemTrayIcon.MessageIcon.Information, 5000))
             except Exception:
                 pass
         self._preloaded_stt = None
